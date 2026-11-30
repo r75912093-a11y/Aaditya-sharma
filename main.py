@@ -10,15 +10,13 @@ from threading import Thread
 import asyncio
 
 # ================= CONFIGURATION =================
-API_ID = 36521853  # Aapki detail
-API_HASH = "81d0dd3e94f2cc91c801aa0e33534cc0"  # Aapki detail
-BOT_TOKEN = "9030442014:AAEYzq9OKN_TD217KXbx5pQGx_A_l9pqwBQ"  # Aapki detail
-ADMIN_ID = 8842182370  # Aapki detail
-UPI_ID = "Adityasharma33@nyes" # Aapki detail
-PAYEE_NAME = "Aditya Sharma" # Aapka Naam
-DATABASE_URL = os.environ.get("DATABASE_URL") # Render environment se aayega
-
-app = Client("dice_bot", api_id=API_ID, api_hash=API_HASH, bot_token=BOT_TOKEN)
+API_ID = 36521853
+API_HASH = "81d0dd3e94f2cc91c801aa0e33534cc0"
+BOT_TOKEN = "9030442014:AAEYzq9OKN_TD217KXbx5pQGx_A_l9pqwBQ"
+ADMIN_ID = 8842182370
+UPI_ID = "Adityasharma33@nyes"
+PAYEE_NAME = "Aditya Sharma"
+DATABASE_URL = os.environ.get("DATABASE_URL")
 
 # ================= FLASK WEB SERVER =================
 web_app = Flask(__name__)
@@ -36,13 +34,16 @@ def get_db():
     return psycopg2.connect(DATABASE_URL, sslmode='require')
 
 def init_db():
-    conn = get_db()
-    cur = conn.cursor()
-    cur.execute('''CREATE TABLE IF NOT EXISTS users (user_id BIGINT PRIMARY KEY, balance REAL DEFAULT 0, upi TEXT DEFAULT '', is_admin BOOLEAN DEFAULT FALSE)''')
-    cur.execute('''CREATE TABLE IF NOT EXISTS channels (channel_id BIGINT PRIMARY KEY, invite_link TEXT)''')
-    conn.commit()
-    cur.close()
-    conn.close()
+    try:
+        conn = get_db()
+        cur = conn.cursor()
+        cur.execute('''CREATE TABLE IF NOT EXISTS users (user_id BIGINT PRIMARY KEY, balance REAL DEFAULT 0, upi TEXT DEFAULT '', is_admin BOOLEAN DEFAULT FALSE)''')
+        cur.execute('''CREATE TABLE IF NOT EXISTS channels (channel_id BIGINT PRIMARY KEY, invite_link TEXT)''')
+        conn.commit()
+        cur.close()
+        conn.close()
+    except Exception as e:
+        print(f"DB Error: {e}")
 
 init_db()
 
@@ -87,6 +88,8 @@ def make_admin(user_id):
     conn.close()
 
 # ================= BOT LOGIC =================
+app = Client("dice_bot", api_id=API_ID, api_hash=API_HASH, bot_token=BOT_TOKEN)
+
 async def check_join(client, message):
     user_id = message.from_user.id
     if is_admin(user_id): return True
@@ -240,13 +243,23 @@ async def admin_action(client, query):
         await client.send_message(target_user, "❌ Deposit reject.")
         await query.message.edit_text("❌ Rejected!")
 
-# ================= START APP =================
-def start_bot():
+# ================= START APP (FIXED FOR RENDER) =================
+def start_async_loop():
+    # Ye function naya event loop banata hai (Render ke liye)
     loop = asyncio.new_event_loop()
     asyncio.set_event_loop(loop)
-    app.run()
+    
+    # Bot ko start karta hai
+    loop.run_until_complete(app.start())
+    print("Bot is running successfully!")
+    
+    # Bot ko chalu rakhta hai
+    from pyrogram import idle
+    loop.run_until_complete(idle())
 
 if __name__ == "__main__":
+    # 1. Flask web server ko alag thread mein start karein
     Thread(target=run_web).start()
-    print("Bot Start Ho Raha Hai...")
-    Thread(target=start_bot).start()
+    
+    # 2. Bot ko alag thread mein start karein
+    Thread(target=start_async_loop).start()
