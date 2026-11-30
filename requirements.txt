@@ -1,0 +1,6 @@
+pyrogram
+TgCrypto
+qrcode
+Pillow
+psycopg2-binary
+flask
