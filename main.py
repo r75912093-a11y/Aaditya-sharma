@@ -243,23 +243,12 @@ async def admin_action(client, query):
         await client.send_message(target_user, "❌ Deposit reject.")
         await query.message.edit_text("❌ Rejected!")
 
-# ================= START APP (FIXED FOR RENDER) =================
-def start_async_loop():
-    # Ye function naya event loop banata hai (Render ke liye)
-    loop = asyncio.new_event_loop()
-    asyncio.set_event_loop(loop)
-    
-    # Bot ko start karta hai
-    loop.run_until_complete(app.start())
-    print("Bot is running successfully!")
-    
-    # Bot ko chalu rakhta hai
-    from pyrogram import idle
-    loop.run_until_complete(idle())
+# ================= START APP (FIXED) =================
+def start_bot():
+    asyncio.set_event_loop(asyncio.new_event_loop())
+    app.run()
 
 if __name__ == "__main__":
-    # 1. Flask web server ko alag thread mein start karein
     Thread(target=run_web).start()
-    
-    # 2. Bot ko alag thread mein start karein
-    Thread(target=start_async_loop).start()
+    print("Bot Start Ho Raha Hai...")
+    Thread(target=start_bot).start()
